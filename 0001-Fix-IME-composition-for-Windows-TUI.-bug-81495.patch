@@ -1,0 +1,48 @@
+From 6cc09ebe3d03869622cdded368031f91797bcd10 Mon Sep 17 00:00:00 2001
+From: zdn <zhaodaniu1@gmail.com>
+Date: Fri, 28 Aug 2026 14:18:23 +0800
+Subject: [PATCH] Fix IME composition for Windows TUI. (bug 81495)
+
+* src/w32inevt.c (key_event): Modify the UnicodeChar branch
+condition and fix the faked_key filtering condition.
+---
+ src/w32inevt.c | 12 ++++++++----
+ 1 file changed, 8 insertions(+), 4 deletions(-)
+
+diff --git a/src/w32inevt.c b/src/w32inevt.c
+index 9a8232d..52eaa83 100644
+--- a/src/w32inevt.c
++++ b/src/w32inevt.c
+@@ -164,8 +164,12 @@ key_event (KEY_EVENT_RECORD *event, struct input_event *emacs_ev, int *isdead)
+       return 0;
+     }
+ 
+-  /* Ignore keystrokes we fake ourself; see below.  */
+-  if (faked_key == event->wVirtualKeyCode)
++  /* Ignore keystrokes we fake ourself; see below.
++     Windows IME's wVirtualKeyCode is 0 when the
++     composition is completed.  So faked_key cannot be 0;
++     if it is 0, it will return, so the Unicode branch below
++     will not be executed.  */
++  if (faked_key != 0 && faked_key == event->wVirtualKeyCode)
+     {
+       faked_key = 0;
+       return 0;
+@@ -323,12 +327,12 @@ key_event (KEY_EVENT_RECORD *event, struct input_event *emacs_ev, int *isdead)
+ 	    w32_kbd_patch_key (event, -1);
+ 	}
+ 
+-      if (event->uChar.AsciiChar == 0)
++      if (event->uChar.UnicodeChar == 0)
+ 	{
+ 	  emacs_ev->kind = NO_EVENT;
+ 	  return 0;
+ 	}
+-      else if (event->uChar.AsciiChar > 0)
++      else if (event->uChar.UnicodeChar < 128)
+ 	{
+ 	  /* Pure ASCII characters < 128.  */
+ 	  emacs_ev->kind = ASCII_KEYSTROKE_EVENT;
+-- 
+2.55.0
+

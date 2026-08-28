@@ -1,0 +1,2 @@
+This repo only fix emacs tui ime bug.
+https://debbugs.gnu.org/cgi/bugreport.cgi?bug=81495
